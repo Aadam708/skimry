@@ -109,7 +109,7 @@ export default function ProfileMenu() {
       );
 
       setIsOpen(false);
-      router.replace("/");
+      router.replace("/logout");
     } catch (error) {
       console.error("Account deletion failed:", error);
 
