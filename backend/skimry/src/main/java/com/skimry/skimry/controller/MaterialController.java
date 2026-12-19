@@ -47,30 +47,38 @@ public class MaterialController {
      @PostMapping("/upload")
     public ResponseEntity<?> uploadMaterial(@RequestBody MaterialRequest req) {
         try {
-            CompletableFuture<String> future = geminiService.generateSummary(req.getRawText());
+            materialService.checkSummaryEligibility();
+
+            CompletableFuture<String> future =
+                    geminiService.generateSummary(req.getRawText());
+
             String jsonRes = future.get();
-            List<String> summaryList = objectMapper.readValue(jsonRes, new TypeReference<List<String>>() {});
+            List<String> summaryList = objectMapper.readValue(
+                    jsonRes,
+                    new TypeReference<List<String>>() {}
+            );
+
             req.setAiSummary(summaryList);
 
             MaterialDto dto = materialService.saveMaterial(req);
             return ResponseEntity.status(201).body(dto);
 
-        } catch (ResponseStatusException e) {
+        } catch (ResponseStatusException exception) {
             return ResponseEntity
-                    .status(e.getStatusCode())
-                    .body(Map.of("Error", e.getReason()));
+                    .status(exception.getStatusCode())
+                    .body(Map.of("Error", exception.getReason()));
 
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException exception) {
             return ResponseEntity
                     .status(403)
-                    .body(Map.of("Error", e.getMessage()));
+                    .body(Map.of("Error", exception.getMessage()));
 
-        } catch (UsernameNotFoundException e) {
+        } catch (UsernameNotFoundException exception) {
             return ResponseEntity
                     .status(401)
                     .body(Map.of("Error", "User not authenticated"));
 
-        } catch (Exception e) {
+        } catch (Exception exception) {
             return ResponseEntity
                     .status(500)
                     .body(Map.of("Error", "Internal server error"));

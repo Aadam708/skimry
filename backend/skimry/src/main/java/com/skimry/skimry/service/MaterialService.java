@@ -49,9 +49,8 @@ public class MaterialService {
 
         User currentUser = getAuthenticatedUser();
 
-        enforceUserSummaryRateLimit(
-                currentUser.getUserId().toString()
-        );
+        resetMonthlyUsageIfNeeded(currentUser);
+        enforceTierSummaryLimit(currentUser);
 
         LocalDate now = LocalDate.now();
 
@@ -139,7 +138,7 @@ public class MaterialService {
             );
         }
     }
-    @Transactional 
+    @Transactional
     public int deleteMaterials(String type, Integer amount) {
         User currentUser = getAuthenticatedUser();
 
@@ -253,4 +252,48 @@ public class MaterialService {
         materialRepository.delete(material);
     }
 
+    @Transactional
+    public void checkSummaryEligibility() {
+        User user = getAuthenticatedUser();
+
+        // Consume the existing per-user bucket once, before the Gemini request.
+        enforceUserSummaryRateLimit(user.getUserId().toString());
+
+        resetMonthlyUsageIfNeeded(user);
+        enforceTierSummaryLimit(user);
+
+        // Persist a month reset even if Gemini later fails.
+        userRepository.save(user);
+    }
+
+    private void resetMonthlyUsageIfNeeded(User user) {
+        LocalDate now = LocalDate.now();
+        LocalDate lastResetDate = user.getLastResetDate();
+
+        if (lastResetDate == null
+                || now.getMonth() != lastResetDate.getMonth()
+                || now.getYear() != lastResetDate.getYear()) {
+
+            user.setPostsSummarisedThisMonth(0);
+            user.setLastResetDate(now);
+        }
+    }
+
+    private void enforceTierSummaryLimit(User user) {
+        int summariesUsed = user.getPostsSummarisedThisMonth() == null
+                ? 0
+                : user.getPostsSummarisedThisMonth();
+
+        if ("free".equals(user.getTier()) && summariesUsed >= 3) {
+            throw new IllegalStateException(
+                    "You have exceeded summary generation for this month!"
+            );
+        }
+
+        if ("pro".equals(user.getTier()) && summariesUsed >= 110) {
+            throw new IllegalStateException(
+                    "You have exceeded summary generation for this month!"
+            );
+        }
+    }
 }

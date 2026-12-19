@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.skimry.skimry.entity.User;
 import com.skimry.skimry.security.JwtUtil;
 import com.skimry.skimry.service.UserService;
+import org.springframework.beans.factory.annotation.Value;
 
 
 @RequestMapping("/api/auth")
@@ -24,18 +25,22 @@ public class AuthController {
 
     private final UserService userService;
     private final JwtUtil jwtUtil;
+    private final boolean cookieSecure;
 
-    public AuthController(UserService userService,
-         JwtUtil jwtUtil) {
+    public AuthController(
+            UserService userService,
+            JwtUtil jwtUtil,
+            @Value("${app.cookie.secure}") boolean cookieSecure) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
+        this.cookieSecure = cookieSecure;
     }
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout() {
         ResponseCookie cookie = ResponseCookie.from("token", "")
                 .httpOnly(true)
-                .secure(false) // Must match login
+                .secure(cookieSecure) // Must match login
                 .path("/")
                 .maxAge(0)
                 .sameSite("Lax") // Must match login
@@ -68,7 +73,7 @@ public class AuthController {
 
             ResponseCookie cookie = ResponseCookie.from("token", token)
                     .httpOnly(true)
-                    .secure(false)
+                    .secure(cookieSecure)
                     .path("/")
                     .maxAge(3600)
                     .sameSite("Lax")
