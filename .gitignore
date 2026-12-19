@@ -6,8 +6,7 @@
 *.env.production
 *.env.development
 *.env.*.local
-application.properties
-application.yml 
+application.yml
 
 # ==========================================
 # ☕ SPRING BOOT BACKEND
